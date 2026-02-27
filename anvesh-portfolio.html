@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anvesh Kanth Muddasi — AI Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a0f;
+    --surface: #0d1520;
+    --border: #1a2840;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --text: #e8eef5;
+    --muted: #5a7a99;
+    --glow: rgba(0,229,255,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease, opacity 0.3s;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0,229,255,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.35s ease, opacity 0.3s;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Noise overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 48px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(6,10,15,0.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent); }
+
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 48px 80px;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.2s forwards;
+  }
+  .hero-eyebrow::before {
+    content: '// ';
+    color: var(--muted);
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(52px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -3px;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.35s forwards;
+  }
+  h1 .line2 {
+    display: block;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0,229,255,0.4);
+  }
+  h1 .accent { color: var(--accent); }
+
+  .hero-desc {
+    max-width: 540px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.8;
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.5s forwards;
+  }
+
+  .hero-desc strong { color: var(--text); font-weight: 400; }
+
+  .hero-cta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.65s forwards;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 2px;
+    transition: all 0.2s;
+    cursor: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 400;
+  }
+  .btn-primary:hover {
+    background: #fff;
+    box-shadow: 0 0 40px rgba(0,229,255,0.4);
+  }
+  .btn-outline {
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Floating orb */
+  .orb {
+    position: absolute;
+    right: -100px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, rgba(0,229,255,0.08) 0%, transparent 70%);
+    animation: pulse 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .orb2 {
+    position: absolute;
+    left: -200px;
+    bottom: -200px;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, rgba(255,107,53,0.06) 0%, transparent 70%);
+    animation: pulse 8s ease-in-out 2s infinite;
+    pointer-events: none;
+  }
+
+  /* STATUS STRIP */
+  .status-strip {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 48px;
+    display: flex;
+    gap: 48px;
+    align-items: center;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .status-item .label { color: var(--accent); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: blink 2s infinite;
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 48px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .section-label::before { content: '[ '; }
+  .section-label::after { content: ' ]'; }
+
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 64px;
+    line-height: 1;
+  }
+
+  /* VALUE PROPS */
+  .props-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-bottom: 0;
+  }
+
+  .prop-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 48px 36px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .prop-card:hover { border-color: var(--accent); }
+  .prop-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--glow);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .prop-card:hover::before { opacity: 1; }
+
+  .prop-num {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 24px;
+  }
+  .prop-icon {
+    font-size: 32px;
+    margin-bottom: 20px;
+    display: block;
+  }
+  .prop-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+  .prop-title .hl { color: var(--accent); }
+  .prop-desc { color: var(--muted); font-size: 13px; line-height: 1.8; }
+
+  /* PROJECTS */
+  .projects-list { display: flex; flex-direction: column; gap: 2px; }
+
+  .project-row {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    align-items: center;
+    gap: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 32px 36px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .project-row::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+  .project-row:hover::after { width: 3px; }
+  .project-row:hover { border-color: rgba(0,229,255,0.3); }
+
+  .project-num { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .project-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .project-desc { color: var(--muted); font-size: 13px; }
+  .project-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+
+  /* EXPERIENCE */
+  .exp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .exp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px 36px;
+    transition: border-color 0.3s;
+  }
+  .exp-card:hover { border-color: rgba(0,229,255,0.3); }
+  .exp-company {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .exp-role {
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .exp-period { color: var(--muted); font-size: 12px; margin-bottom: 24px; }
+  .exp-points { list-style: none; }
+  .exp-points li {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+    padding-left: 16px;
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .exp-points li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+
+  /* SKILLS */
+  .skills-section { background: var(--surface); }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+  }
+  .skill-group {
+    border: 1px solid var(--border);
+    padding: 32px 28px;
+    background: var(--bg);
+  }
+  .skill-group-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .skill-list { display: flex; flex-direction: column; gap: 10px; }
+  .skill-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .skill-item::before {
+    content: '';
+    width: 4px; height: 4px;
+    background: var(--border);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* EDUCATION */
+  .edu-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 32px;
+    padding: 36px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .edu-row:first-child { border-top: 1px solid var(--border); }
+  .edu-degree {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .edu-school { color: var(--muted); font-size: 13px; }
+  .edu-year {
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* CONTACT */
+  .contact-section {
+    text-align: center;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .contact-section h2 { margin-bottom: 16px; }
+  .contact-sub {
+    color: var(--muted);
+    margin-bottom: 48px;
+    font-size: 14px;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .contact-email {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(20px, 3vw, 36px);
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+    letter-spacing: -1px;
+    display: inline-block;
+    margin-bottom: 48px;
+    transition: color 0.2s;
+  }
+  .contact-email:hover { color: var(--text); }
+
+  .social-links { display: flex; justify-content: center; gap: 24px; margin-bottom: 80px; }
+  .social-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+    transition: all 0.2s;
+  }
+  .social-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  footer {
+    text-align: center;
+    padding: 24px 48px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translateY(-50%) scale(1); opacity: 1; }
+    50% { transform: translateY(-50%) scale(1.05); opacity: 0.7; }
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    section { padding: 60px 24px; }
+    .hero { padding: 100px 24px 60px; }
+    .props-grid { grid-template-columns: 1fr; }
+    .exp-grid { grid-template-columns: 1fr; }
+    .skills-grid { grid-template-columns: 1fr 1fr; }
+    .project-row { grid-template-columns: 1fr; gap: 16px; }
+    .status-strip { padding: 16px 24px; gap: 24px; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">ANK<span>.</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="about">
+  <div class="orb"></div>
+  <div class="orb2"></div>
+
+  <p class="hero-eyebrow">Applied AI Engineer — Hoboken, NJ</p>
+  <h1>
+    I Build AI<br>
+    <span class="line2">That Actually</span>
+    <span class="accent"> Ships.</span>
+  </h1>
+  <p class="hero-desc">
+    Hi, I'm <strong>Anvesh Kanth Muddasi</strong> — an AI builder specializing in <strong>intelligent automation</strong> and <strong>LLM-powered applications</strong>. I turn messy business problems into end-to-end AI workflows that save time and drive real outcomes. Currently pursuing MS in Applied AI at <strong>Stevens Institute of Technology</strong>.
+  </p>
+  <div class="hero-cta">
+    <a href="#contact" class="btn btn-primary">Let's Build Together →</a>
+    <a href="#projects" class="btn btn-outline">See My Work</a>
+  </div>
+</section>
+
+<!-- STATUS STRIP -->
+<div class="status-strip">
+  <div class="status-item">
+    <span class="dot"></span>
+    <span class="label">Status</span>
+    Open to Opportunities
+  </div>
+  <div class="status-item">
+    <span class="label">Location</span>
+    United States
+  </div>
+  <div class="status-item">
+    <span class="label">Focus</span>
+    AI Agents · Workflow Automation · LLMs
+  </div>
+  <div class="status-item">
+    <span class="label">Education</span>
+    Stevens Institute of Technology — MS Applied AI
+  </div>
+</div>
+
+<!-- VALUE PROPS -->
+<section id="value">
+  <p class="section-label reveal">Value Proposition</p>
+  <h2 class="reveal">Why Work With Me</h2>
+  <div class="props-grid">
+    <div class="prop-card reveal">
+      <p class="prop-num">01 —</p>
+      <span class="prop-icon">⚡</span>
+      <h3 class="prop-title">I Build AI That <span class="hl">Actually Ships</span></h3>
+      <p class="prop-desc">From prototype to production — I design end-to-end AI workflows using n8n, OpenAI APIs, and Airtable that replace manual work with scalable, reliable automations. No half-finished demos.</p>
+    </div>
+    <div class="prop-card reveal">
+      <p class="prop-num">02 —</p>
+      <span class="prop-icon">🔗</span>
+      <h3 class="prop-title">Native to the <span class="hl">Modern AI Stack</span></h3>
+      <p class="prop-desc">I grew up professionally in the LLM era. Voice agents, SEO automation, GPT bots, CRM integrations — I'm fluent in the tools founders need right now, without legacy thinking slowing me down.</p>
+    </div>
+    <div class="prop-card reveal">
+      <p class="prop-num">03 —</p>
+      <span class="prop-icon">🧠</span>
+      <h3 class="prop-title">Technical Execution + <span class="hl">Human-First</span> Thinking</h3>
+      <p class="prop-desc">I ask "should we build this?" before "how?" — bridging the gap between founders, marketing, and tech to deliver automations that serve real people, not just systems.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" style="background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <p class="section-label reveal">Selected Work</p>
+  <h2 class="reveal">What I've Built</h2>
+  <div class="projects-list">
+    <div class="project-row reveal">
+      <span class="project-num">01</span>
+      <div>
+        <h3 class="project-name">AI Voice Sales Agent</h3>
+        <p class="project-desc">Qualifies leads, follows up automatically, and pushes structured data into CRMs and Google Sheets — no human in the loop required.</p>
+      </div>
+      <div class="project-tags">
+        <span class="tag">Voice AI</span>
+        <span class="tag">CRM</span>
+        <span class="tag">n8n</span>
+      </div>
+    </div>
+    <div class="project-row reveal">
+      <span class="project-num">02</span>
+      <div>
+        <h3 class="project-name">Customer Feedback Automation</h3>
+        <p class="project-desc">Auto-classifies incoming feedback using GPT and triggers personalized email responses — turning passive data into proactive engagement.</p>
+      </div>
+      <div class="project-tags">
+        <span class="tag">OpenAI</span>
+        <span class="tag">Email</span>
+        <span class="tag">Automation</span>
+      </div>
+    </div>
+    <div class="project-row reveal">
+      <span class="project-num">03</span>
+      <div>
+        <h3 class="project-name">SEO Blog Automation System</h3>
+        <p class="project-desc">End-to-end pipeline that researches keywords, drafts AI content, updates meta tags, manages internal links, and generates weekly reports on autopilot.</p>
+      </div>
+      <div class="project-tags">
+        <span class="tag">SEO</span>
+        <span class="tag">Content AI</span>
+        <span class="tag">n8n</span>
+      </div>
+    </div>
+    <div class="project-row reveal">
+      <span class="project-num">04</span>
+      <div>
+        <h3 class="project-name">Telegram GPT Bot</h3>
+        <p class="project-desc">Context-aware conversational AI bot with zero manual engagement — maintains conversation history and delivers intelligent responses in real time.</p>
+      </div>
+      <div class="project-tags">
+        <span class="tag">Telegram</span>
+        <span class="tag">GPT</span>
+        <span class="tag">Chatbot</span>
+      </div>
+    </div>
+    <div class="project-row reveal">
+      <span class="project-num">05</span>
+      <div>
+        <h3 class="project-name">Website Auditing Workflow</h3>
+        <p class="project-desc">Monitors performance, broken links, and on-page SEO across client sites — sends clear, actionable email reports to stakeholders automatically.</p>
+      </div>
+      <div class="project-tags">
+        <span class="tag">Web Audit</span>
+        <span class="tag">Automation</span>
+        <span class="tag">Reporting</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <p class="section-label reveal">Career</p>
+  <h2 class="reveal">Experience</h2>
+  <div class="exp-grid">
+    <div class="exp-card reveal">
+      <h3 class="exp-company">Rock Creatives</h3>
+      <p class="exp-role">Automation Developer</p>
+      <p class="exp-period">Jul 2025 – Dec 2025 · Freelance</p>
+      <ul class="exp-points">
+        <li>Built AI voice sales agents that qualify leads, follow up, and sync structured data to CRMs and Google Sheets.</li>
+        <li>Developed SEO automation pipelines that draft AI content and manage internal links on autopilot.</li>
+        <li>Created website auditing workflows delivering actionable reports to stakeholders.</li>
+        <li>Acted as bridge between founders, marketing, and tech teams for reliable, scalable automations.</li>
+      </ul>
+    </div>
+    <div class="exp-card reveal">
+      <h3 class="exp-company">Sukoon Unlimited</h3>
+      <p class="exp-role">Event Coordinator · AgeTech Startup</p>
+      <p class="exp-period">Jan 2025 – Jul 2025 · Bengaluru, India</p>
+      <ul class="exp-points">
+        <li>Planned and executed 150+ virtual Zoom events improving senior participation and engagement.</li>
+        <li>Supported app and backend testing — identified bugs and collaborated with tech teams to reduce response time.</li>
+        <li>Maintained data pipelines and post-event feedback workflows for leadership reporting.</li>
+        <li>Generated detailed reports on community engagement to support data-driven decisions.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section class="skills-section" style="border-top: 1px solid var(--border);">
+  <p class="section-label reveal">Technical Stack</p>
+  <h2 class="reveal">Skills & Tools</h2>
+  <div class="skills-grid">
+    <div class="skill-group reveal">
+      <p class="skill-group-title">AI & LLMs</p>
+      <div class="skill-list">
+        <div class="skill-item">OpenAI APIs / GPT</div>
+        <div class="skill-item">Prompt Engineering</div>
+        <div class="skill-item">LLM-powered Workflows</div>
+        <div class="skill-item">AI Agents</div>
+      </div>
+    </div>
+    <div class="skill-group reveal">
+      <p class="skill-group-title">Automation</p>
+      <div class="skill-list">
+        <div class="skill-item">n8n</div>
+        <div class="skill-item">Airtable</div>
+        <div class="skill-item">Workflow Design</div>
+        <div class="skill-item">CRM Integration</div>
+      </div>
+    </div>
+    <div class="skill-group reveal">
+      <p class="skill-group-title">Data</p>
+      <div class="skill-list">
+        <div class="skill-item">Data Analysis</div>
+        <div class="skill-item">Data Visualization</div>
+        <div class="skill-item">Pipeline Design</div>
+        <div class="skill-item">Excel / Sheets</div>
+      </div>
+    </div>
+    <div class="skill-group reveal">
+      <p class="skill-group-title">Soft Skills</p>
+      <div class="skill-list">
+        <div class="skill-item">Cross-functional Collab</div>
+        <div class="skill-item">Product Thinking</div>
+        <div class="skill-item">Stakeholder Comms</div>
+        <div class="skill-item">Event Management</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section style="border-top: 1px solid var(--border);">
+  <p class="section-label reveal">Academic</p>
+  <h2 class="reveal">Education</h2>
+  <div class="reveal">
+    <div class="edu-row">
+      <div>
+        <h3 class="edu-degree">MS, Applied Artificial Intelligence</h3>
+        <p class="edu-school">Stevens Institute of Technology · Hoboken, NJ</p>
+      </div>
+      <div class="edu-year">Jan 2026 – Jun 2027</div>
+    </div>
+    <div class="edu-row">
+      <div>
+        <h3 class="edu-degree">BSc, Mathematics, Statistics & Data Science</h3>
+        <p class="edu-school">Osmania University · India</p>
+      </div>
+      <div class="edu-year">Jun 2021 – May 2024</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact-section" id="contact">
+  <p class="section-label reveal">Get In Touch</p>
+  <h2 class="reveal">Let's Build What's Next.</h2>
+  <p class="contact-sub reveal">Whether you're a founder with an automation idea, a recruiter, or a collaborator — I'd love to hear from you.</p>
+  <a href="mailto:muddasianveshkanth@gmail.com" class="contact-email reveal">muddasianveshkanth@gmail.com</a>
+  <div class="social-links reveal">
+    <a href="https://www.linkedin.com/in/anvesh-kanthmuddasi-93aaa91b5" class="social-link" target="_blank">LinkedIn</a>
+    <a href="mailto:muddasianveshkanth@gmail.com" class="social-link">Email</a>
+  </div>
+</section>
+
+<footer>
+  <p>© 2026 Anvesh Kanth Muddasi — Built with intention, shipped with precision.</p>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx - 6 + 'px';
+    cursor.style.top = my - 6 + 'px';
+  });
+
+  function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx - 18 + 'px';
+    ring.style.top = ry - 18 + 'px';
+    requestAnimationFrame(animRing);
+  }
+  animRing();
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => obs.observe(r));
+</script>
+</body>
+</html>
